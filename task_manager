@@ -1,0 +1,187 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct Task {
+    int id;
+    char title[80];
+    int completed;
+    struct Task *next;
+} Task;
+
+static void clear_input_buffer(void) {
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+    }
+}
+
+static Task *create_task(int id, const char *title, int completed) {
+    Task *node = malloc(sizeof(Task));
+    if (!node) {
+        return NULL;
+    }
+    node->id = id;
+    strncpy(node->title, title, sizeof(node->title) - 1);
+    node->title[sizeof(node->title) - 1] = '\0';
+    node->completed = completed;
+    node->next = NULL;
+    return node;
+}
+
+static void add_task(Task **head, int *next_id) {
+    char title[80];
+    printf("Enter task title: ");
+    if (!fgets(title, sizeof(title), stdin)) {
+        printf("Failed to read task title.\n");
+        return;
+    }
+
+    size_t len = strlen(title);
+    if (len > 0 && title[len - 1] == '\n') {
+        title[len - 1] = '\0';
+    }
+
+    if (title[0] == '\0') {
+        printf("Task title cannot be empty.\n");
+        return;
+    }
+
+    Task *node = create_task(*next_id, title, 0);
+    if (!node) {
+        printf("Memory allocation failed.\n");
+        return;
+    }
+
+    if (!*head) {
+        *head = node;
+    } else {
+        Task *curr = *head;
+        while (curr->next) {
+            curr = curr->next;
+        }
+        curr->next = node;
+    }
+
+    (*next_id)++;
+    printf("Task added with ID %d.\n", node->id);
+}
+
+static void list_tasks(const Task *head) {
+    if (!head) {
+        printf("No tasks found.\n");
+        return;
+    }
+
+    printf("\n%-6s %-10s %-30s\n", "ID", "Status", "Title");
+    printf("------------------------------------------------\n");
+    const Task *curr = head;
+    while (curr) {
+        printf("%-6d %-10s %-30s\n",
+               curr->id,
+               curr->completed ? "Done" : "Pending",
+               curr->title);
+        curr = curr->next;
+    }
+    printf("\n");
+}
+
+static void mark_completed(Task *head) {
+    int target_id;
+    printf("Enter task ID to mark completed: ");
+    if (scanf("%d", &target_id) != 1) {
+        clear_input_buffer();
+        printf("Invalid ID.\n");
+        return;
+    }
+    clear_input_buffer();
+
+    Task *curr = head;
+    while (curr) {
+        if (curr->id == target_id) {
+            curr->completed = 1;
+            printf("Task %d marked as completed.\n", target_id);
+            return;
+        }
+        curr = curr->next;
+    }
+
+    printf("Task %d not found.\n", target_id);
+}
+
+static void delete_task(Task **head) {
+    int target_id;
+    printf("Enter task ID to delete: ");
+    if (scanf("%d", &target_id) != 1) {
+        clear_input_buffer();
+        printf("Invalid ID.\n");
+        return;
+    }
+    clear_input_buffer();
+
+    Task *curr = *head;
+    Task *prev = NULL;
+
+    while (curr) {
+        if (curr->id == target_id) {
+            if (!prev) {
+                *head = curr->next;
+            } else {
+                prev->next = curr->next;
+            }
+            free(curr);
+            printf("Task %d deleted.\n", target_id);
+            return;
+        }
+        prev = curr;
+        curr = curr->next;
+    }
+
+    printf("Task %d not found.\n", target_id);
+}
+
+static void free_tasks(Task *head) {
+    while (head) {
+        Task *next = head->next;
+        free(head);
+        head = next;
+    }
+}
+
+int main(void) {
+    Task *head = NULL;
+    int next_id = 1;
+    int choice = 0;
+
+    while (1) {
+        printf("1. Add Task\n");
+        printf("2. List Tasks\n");
+        printf("3. Mark Task Completed\n");
+        printf("4. Delete Task\n");
+        printf("5. Exit\n");
+        printf("Choose an option: ");
+
+        if (scanf("%d", &choice) != 1) {
+            clear_input_buffer();
+            printf("Invalid choice.\n");
+            continue;
+        }
+        clear_input_buffer();
+
+        if (choice == 1) {
+            add_task(&head, &next_id);
+        } else if (choice == 2) {
+            list_tasks(head);
+        } else if (choice == 3) {
+            mark_completed(head);
+        } else if (choice == 4) {
+            delete_task(&head);
+        } else if (choice == 5) {
+            break;
+        } else {
+            printf("Please select a valid option.\n");
+        }
+    }
+
+    free_tasks(head);
+    return 0;
+}
