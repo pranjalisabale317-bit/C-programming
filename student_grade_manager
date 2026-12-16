@@ -1,0 +1,176 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct {
+    int roll_no;
+    char name[64];
+    float marks[3];
+    float percentage;
+    char grade;
+} Student;
+
+static char calculate_grade(float percentage) {
+    if (percentage >= 90.0f) return 'A';
+    if (percentage >= 75.0f) return 'B';
+    if (percentage >= 60.0f) return 'C';
+    if (percentage >= 50.0f) return 'D';
+    return 'F';
+}
+
+static void clear_input_buffer(void) {
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+    }
+}
+
+static void add_student(Student **list, int *count) {
+    Student *temp = realloc(*list, (size_t)(*count + 1) * sizeof(Student));
+    if (!temp) {
+        printf("Memory allocation failed.\n");
+        return;
+    }
+    *list = temp;
+
+    Student *s = &(*list)[*count];
+    printf("Enter roll number: ");
+    if (scanf("%d", &s->roll_no) != 1) {
+        clear_input_buffer();
+        printf("Invalid roll number.\n");
+        return;
+    }
+    clear_input_buffer();
+
+    printf("Enter name: ");
+    if (!fgets(s->name, sizeof(s->name), stdin)) {
+        printf("Invalid name input.\n");
+        return;
+    }
+    for (int i = 0; s->name[i] != '\0'; i++) {
+        if (s->name[i] == '\n') {
+            s->name[i] = '\0';
+            break;
+        }
+    }
+
+    float sum = 0.0f;
+    for (int i = 0; i < 3; i++) {
+        printf("Enter marks for subject %d (0-100): ", i + 1);
+        if (scanf("%f", &s->marks[i]) != 1 || s->marks[i] < 0.0f || s->marks[i] > 100.0f) {
+            clear_input_buffer();
+            printf("Invalid marks entered.\n");
+            return;
+        }
+        sum += s->marks[i];
+    }
+    clear_input_buffer();
+
+    s->percentage = sum / 3.0f;
+    s->grade = calculate_grade(s->percentage);
+    (*count)++;
+    printf("Student record added.\n");
+}
+
+static void display_students(const Student *list, int count) {
+    if (count == 0) {
+        printf("No student records available.\n");
+        return;
+    }
+
+    printf("\n%-8s %-20s %-10s %-6s\n", "Roll", "Name", "Percent", "Grade");
+    printf("------------------------------------------------\n");
+    for (int i = 0; i < count; i++) {
+        printf("%-8d %-20s %-10.2f %-6c\n",
+               list[i].roll_no,
+               list[i].name,
+               list[i].percentage,
+               list[i].grade);
+    }
+    printf("\n");
+}
+
+static void save_to_file(const Student *list, int count, const char *filename) {
+    FILE *fp = fopen(filename, "wb");
+    if (!fp) {
+        printf("Failed to open file for writing.\n");
+        return;
+    }
+
+    fwrite(&count, sizeof(int), 1, fp);
+    if (count > 0) {
+        fwrite(list, sizeof(Student), (size_t)count, fp);
+    }
+    fclose(fp);
+    printf("Saved %d record(s) to %s.\n", count, filename);
+}
+
+static void load_from_file(Student **list, int *count, const char *filename) {
+    FILE *fp = fopen(filename, "rb");
+    if (!fp) {
+        printf("No existing data file found.\n");
+        return;
+    }
+
+    int loaded_count = 0;
+    if (fread(&loaded_count, sizeof(int), 1, fp) != 1 || loaded_count < 0) {
+        fclose(fp);
+        printf("Corrupted data file.\n");
+        return;
+    }
+
+    Student *loaded_list = NULL;
+    if (loaded_count > 0) {
+        loaded_list = malloc((size_t)loaded_count * sizeof(Student));
+        if (!loaded_list || fread(loaded_list, sizeof(Student), (size_t)loaded_count, fp) != (size_t)loaded_count) {
+            free(loaded_list);
+            fclose(fp);
+            printf("Failed to read records from file.\n");
+            return;
+        }
+    }
+    fclose(fp);
+
+    free(*list);
+    *list = loaded_list;
+    *count = loaded_count;
+    printf("Loaded %d record(s) from %s.\n", *count, filename);
+}
+
+int main(void) {
+    Student *records = NULL;
+    int count = 0;
+    const char *data_file = "students.dat";
+    int choice = 0;
+
+    load_from_file(&records, &count, data_file);
+
+    while (1) {
+        printf("1. Add Student\n");
+        printf("2. Display All Students\n");
+        printf("3. Save Records\n");
+        printf("4. Exit\n");
+        printf("Choose an option: ");
+
+        if (scanf("%d", &choice) != 1) {
+            clear_input_buffer();
+            printf("Invalid choice.\n");
+            continue;
+        }
+        clear_input_buffer();
+
+        if (choice == 1) {
+            add_student(&records, &count);
+        } else if (choice == 2) {
+            display_students(records, count);
+        } else if (choice == 3) {
+            save_to_file(records, count, data_file);
+        } else if (choice == 4) {
+            save_to_file(records, count, data_file);
+            break;
+        } else {
+            printf("Please select a valid option.\n");
+        }
+    }
+
+    free(records);
+    return 0;
+}
