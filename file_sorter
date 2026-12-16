@@ -1,0 +1,85 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+static int compare_ints(const void *a, const void *b) {
+    int val_a = *(const int *)a;
+    int val_b = *(const int *)b;
+    if (val_a < val_b) return -1;
+    if (val_a > val_b) return 1;
+    return 0;
+}
+
+int main(void) {
+    char input_path[256];
+    char output_path[256];
+
+    printf("Enter input file path: ");
+    if (scanf("%255s", input_path) != 1) {
+        printf("Invalid input file path.\n");
+        return 1;
+    }
+
+    printf("Enter output file path: ");
+    if (scanf("%255s", output_path) != 1) {
+        printf("Invalid output file path.\n");
+        return 1;
+    }
+
+    FILE *in = fopen(input_path, "r");
+    if (!in) {
+        printf("Failed to open input file.\n");
+        return 1;
+    }
+
+    size_t capacity = 16;
+    size_t count = 0;
+    int *numbers = malloc(capacity * sizeof(int));
+    if (!numbers) {
+        fclose(in);
+        printf("Memory allocation failed.\n");
+        return 1;
+    }
+
+    int value = 0;
+    while (fscanf(in, "%d", &value) == 1) {
+        if (count == capacity) {
+            size_t new_capacity = capacity * 2;
+            int *resized = realloc(numbers, new_capacity * sizeof(int));
+            if (!resized) {
+                free(numbers);
+                fclose(in);
+                printf("Memory reallocation failed.\n");
+                return 1;
+            }
+            numbers = resized;
+            capacity = new_capacity;
+        }
+        numbers[count++] = value;
+    }
+
+    fclose(in);
+
+    if (count == 0) {
+        free(numbers);
+        printf("No integers found in input file.\n");
+        return 1;
+    }
+
+    qsort(numbers, count, sizeof(int), compare_ints);
+
+    FILE *out = fopen(output_path, "w");
+    if (!out) {
+        free(numbers);
+        printf("Failed to open output file.\n");
+        return 1;
+    }
+
+    for (size_t i = 0; i < count; i++) {
+        fprintf(out, "%d\n", numbers[i]);
+    }
+
+    fclose(out);
+    free(numbers);
+    printf("Sorted %zu integer(s) into %s.\n", count, output_path);
+    return 0;
+}
