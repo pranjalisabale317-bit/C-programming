@@ -1,0 +1,172 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node {
+    int data;
+    struct Node *left;
+    struct Node *right;
+} Node;
+
+static void clear_input_buffer(void) {
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+    }
+}
+
+static Node *create_node(int value) {
+    Node *node = malloc(sizeof(Node));
+    if (!node) {
+        return NULL;
+    }
+    node->data = value;
+    node->left = NULL;
+    node->right = NULL;
+    return node;
+}
+
+static Node *insert_node(Node *root, int value, int *inserted) {
+    if (!root) {
+        Node *node = create_node(value);
+        if (node) {
+            *inserted = 1;
+        }
+        return node;
+    }
+
+    if (value < root->data) {
+        root->left = insert_node(root->left, value, inserted);
+    } else if (value > root->data) {
+        root->right = insert_node(root->right, value, inserted);
+    }
+    return root;
+}
+
+static int search_node(const Node *root, int target) {
+    const Node *curr = root;
+    while (curr) {
+        if (target == curr->data) {
+            return 1;
+        }
+        if (target < curr->data) {
+            curr = curr->left;
+        } else {
+            curr = curr->right;
+        }
+    }
+    return 0;
+}
+
+static void inorder_traversal(const Node *root) {
+    if (!root) {
+        return;
+    }
+    inorder_traversal(root->left);
+    printf("%d ", root->data);
+    inorder_traversal(root->right);
+}
+
+static void preorder_traversal(const Node *root) {
+    if (!root) {
+        return;
+    }
+    printf("%d ", root->data);
+    preorder_traversal(root->left);
+    preorder_traversal(root->right);
+}
+
+static void postorder_traversal(const Node *root) {
+    if (!root) {
+        return;
+    }
+    postorder_traversal(root->left);
+    postorder_traversal(root->right);
+    printf("%d ", root->data);
+}
+
+static void free_tree(Node *root) {
+    if (!root) {
+        return;
+    }
+    free_tree(root->left);
+    free_tree(root->right);
+    free(root);
+}
+
+int main(void) {
+    Node *root = NULL;
+    int choice = 0;
+    int value = 0;
+
+    while (1) {
+        printf("1. Insert Value\n");
+        printf("2. Search Value\n");
+        printf("3. Inorder Traversal\n");
+        printf("4. Preorder Traversal\n");
+        printf("5. Postorder Traversal\n");
+        printf("6. Exit\n");
+        printf("Choose an option: ");
+
+        if (scanf("%d", &choice) != 1) {
+            clear_input_buffer();
+            printf("Invalid choice.\n");
+            continue;
+        }
+        clear_input_buffer();
+
+        if (choice == 1) {
+            printf("Enter value to insert: ");
+            if (scanf("%d", &value) != 1) {
+                clear_input_buffer();
+                printf("Invalid integer.\n");
+                continue;
+            }
+            clear_input_buffer();
+
+            int inserted = 0;
+            Node *updated = insert_node(root, value, &inserted);
+            if (!updated) {
+                printf("Memory allocation failed.\n");
+                continue;
+            }
+            root = updated;
+            if (inserted) {
+                printf("Inserted %d.\n", value);
+            } else {
+                printf("Value %d already exists in tree.\n", value);
+            }
+        } else if (choice == 2) {
+            printf("Enter value to search: ");
+            if (scanf("%d", &value) != 1) {
+                clear_input_buffer();
+                printf("Invalid integer.\n");
+                continue;
+            }
+            clear_input_buffer();
+
+            if (search_node(root, value)) {
+                printf("Value %d found in tree.\n", value);
+            } else {
+                printf("Value %d not found.\n", value);
+            }
+        } else if (choice == 3) {
+            printf("Inorder: ");
+            inorder_traversal(root);
+            printf("\n");
+        } else if (choice == 4) {
+            printf("Preorder: ");
+            preorder_traversal(root);
+            printf("\n");
+        } else if (choice == 5) {
+            printf("Postorder: ");
+            postorder_traversal(root);
+            printf("\n");
+        } else if (choice == 6) {
+            break;
+        } else {
+            printf("Please select a valid option.\n");
+        }
+    }
+
+    free_tree(root);
+    return 0;
+}
