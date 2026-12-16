@@ -1,0 +1,180 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+static void clear_input_buffer(void) {
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+    }
+}
+
+static int *allocate_matrix(int rows, int cols) {
+    if (rows <= 0 || cols <= 0) {
+        return NULL;
+    }
+    return malloc((size_t)rows * (size_t)cols * sizeof(int));
+}
+
+static int read_matrix(int *mat, int rows, int cols, const char *label) {
+    printf("Enter elements for %s (%dx%d):\n", label, rows, cols);
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < cols; j++) {
+            if (scanf("%d", &mat[(size_t)i * (size_t)cols + (size_t)j]) != 1) {
+                clear_input_buffer();
+                printf("Invalid matrix entry.\n");
+                return 0;
+            }
+        }
+    }
+    clear_input_buffer();
+    return 1;
+}
+
+static void print_matrix(const int *mat, int rows, int cols) {
+    printf("\n");
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < cols; j++) {
+            printf("%6d ", mat[(size_t)i * (size_t)cols + (size_t)j]);
+        }
+        printf("\n");
+    }
+    printf("\n");
+}
+
+static void add_matrices(const int *a, const int *b, int *res, int rows, int cols) {
+    for (int i = 0; i < rows * cols; i++) {
+        res[i] = a[i] + b[i];
+    }
+}
+
+static void subtract_matrices(const int *a, const int *b, int *res, int rows, int cols) {
+    for (int i = 0; i < rows * cols; i++) {
+        res[i] = a[i] - b[i];
+    }
+}
+
+static void multiply_matrices(const int *a, const int *b, int *res, int r1, int c1, int c2) {
+    for (int i = 0; i < r1; i++) {
+        for (int j = 0; j < c2; j++) {
+            int sum = 0;
+            for (int k = 0; k < c1; k++) {
+                sum += a[(size_t)i * (size_t)c1 + (size_t)k] *
+                       b[(size_t)k * (size_t)c2 + (size_t)j];
+            }
+            res[(size_t)i * (size_t)c2 + (size_t)j] = sum;
+        }
+    }
+}
+
+int main(void) {
+    int choice = 0;
+
+    while (1) {
+        printf("1. Add Matrices\n");
+        printf("2. Subtract Matrices\n");
+        printf("3. Multiply Matrices\n");
+        printf("4. Exit\n");
+        printf("Choose an option: ");
+
+        if (scanf("%d", &choice) != 1) {
+            clear_input_buffer();
+            printf("Invalid choice.\n");
+            continue;
+        }
+        clear_input_buffer();
+
+        if (choice == 4) {
+            break;
+        }
+
+        if (choice == 1 || choice == 2) {
+            int rows = 0;
+            int cols = 0;
+            printf("Enter rows and columns: ");
+            if (scanf("%d %d", &rows, &cols) != 2 || rows <= 0 || cols <= 0) {
+                clear_input_buffer();
+                printf("Invalid dimensions.\n");
+                continue;
+            }
+            clear_input_buffer();
+
+            int *a = allocate_matrix(rows, cols);
+            int *b = allocate_matrix(rows, cols);
+            int *res = allocate_matrix(rows, cols);
+            if (!a || !b || !res) {
+                free(a);
+                free(b);
+                free(res);
+                printf("Memory allocation failed.\n");
+                continue;
+            }
+
+            if (read_matrix(a, rows, cols, "Matrix A") &&
+                read_matrix(b, rows, cols, "Matrix B")) {
+                if (choice == 1) {
+                    add_matrices(a, b, res, rows, cols);
+                    printf("Sum (A + B):");
+                } else {
+                    subtract_matrices(a, b, res, rows, cols);
+                    printf("Difference (A - B):");
+                }
+                print_matrix(res, rows, cols);
+            }
+
+            free(a);
+            free(b);
+            free(res);
+        } else if (choice == 3) {
+            int r1 = 0;
+            int c1 = 0;
+            int r2 = 0;
+            int c2 = 0;
+
+            printf("Enter rows and columns of Matrix A: ");
+            if (scanf("%d %d", &r1, &c1) != 2 || r1 <= 0 || c1 <= 0) {
+                clear_input_buffer();
+                printf("Invalid dimensions for Matrix A.\n");
+                continue;
+            }
+            clear_input_buffer();
+
+            printf("Enter rows and columns of Matrix B: ");
+            if (scanf("%d %d", &r2, &c2) != 2 || r2 <= 0 || c2 <= 0) {
+                clear_input_buffer();
+                printf("Invalid dimensions for Matrix B.\n");
+                continue;
+            }
+            clear_input_buffer();
+
+            if (c1 != r2) {
+                printf("Cannot multiply: columns of A must equal rows of B.\n");
+                continue;
+            }
+
+            int *a = allocate_matrix(r1, c1);
+            int *b = allocate_matrix(r2, c2);
+            int *res = allocate_matrix(r1, c2);
+            if (!a || !b || !res) {
+                free(a);
+                free(b);
+                free(res);
+                printf("Memory allocation failed.\n");
+                continue;
+            }
+
+            if (read_matrix(a, r1, c1, "Matrix A") &&
+                read_matrix(b, r2, c2, "Matrix B")) {
+                multiply_matrices(a, b, res, r1, c1, c2);
+                printf("Product (A x B):");
+                print_matrix(res, r1, c2);
+            }
+
+            free(a);
+            free(b);
+            free(res);
+        } else {
+            printf("Please select a valid option.\n");
+        }
+    }
+
+    return 0;
+}
